@@ -1,3 +1,4 @@
+// simplefin-exporter emits SimpleFIN metrics in Prometheus format
 package main
 
 import (

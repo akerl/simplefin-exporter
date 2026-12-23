@@ -1,3 +1,4 @@
+// Package fetcher pulls data from SimpleFIN
 package fetcher
 
 import (
@@ -31,16 +32,20 @@ type Fetcher struct {
 	Ignore    []string
 }
 
+type org struct {
+	Domain string `json:"domain"`
+}
+
+type account struct {
+	Org     org    `json:"org"`
+	Name    string `json:"name"`
+	ID      string `json:"id"`
+	Balance string `json:"balance"`
+}
+
 type accounts struct {
-	Errors   []string `json:"errors"`
-	Accounts []struct {
-		Org struct {
-			Domain string `json:"domain"`
-		} `json:"org"`
-		Name    string `json:"name"`
-		ID      string `json:"id"`
-		Balance string `json:"balance"`
-	} `json:"accounts"`
+	Errors   []string  `json:"errors"`
+	Accounts []account `json:"accounts"`
 }
 
 // NewFetcher creates a new syslog engine from the given config
@@ -72,6 +77,7 @@ func (f *Fetcher) Run() {
 	}
 }
 
+//revive:disable-next-line:cognitive-complexity
 func (f *Fetcher) fetchAccounts() (metrics.MetricSet, error) {
 	url := f.AccessURL + accountsEndpoint
 
@@ -87,7 +93,8 @@ func (f *Fetcher) fetchAccounts() (metrics.MetricSet, error) {
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return metrics.MetricSet{}, fmt.Errorf("api error %d: %s", resp.StatusCode, body)
+		err := fmt.Errorf("api error %d: %s", resp.StatusCode, body)
+		return metrics.MetricSet{}, err
 	}
 
 	var a accounts
@@ -96,7 +103,8 @@ func (f *Fetcher) fetchAccounts() (metrics.MetricSet, error) {
 		return metrics.MetricSet{}, err
 	}
 	if len(a.Errors) > 0 {
-		return metrics.MetricSet{}, fmt.Errorf("api returned errors: %v+", a.Errors)
+		err := fmt.Errorf("api returned errors: %v+", a.Errors)
+		return metrics.MetricSet{}, err
 	}
 
 	ms := metrics.MetricSet{

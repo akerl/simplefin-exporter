@@ -1,3 +1,4 @@
+// Package config defines the config schema
 package config
 
 import (
